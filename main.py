@@ -162,7 +162,7 @@ class BoundaryAlertApp(App):
         return layout
 
     @staticmethod
-    def _filter_code(_text: TextInput, value: str) -> str:
+    def _filter_code(value: str, _from_undo: bool) -> str:
         return "".join(character for character in value if character.isalnum())[:5]
 
     def load_commune(self, *_args: object) -> None:

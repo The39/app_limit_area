@@ -1,7 +1,10 @@
 [project]
 name = "app-limit-chasse"
 version = "0.1.0"
-description = "Add your description here"
+description = "Alerte GPS à l'approche des limites d'une commune"
 readme = "README.md"
 requires-python = ">=3.14"
-dependencies = []
+dependencies = [
+    "kivy>=2.3.0",
+    "plyer>=2.1.0",
+]
