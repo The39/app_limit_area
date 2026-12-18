@@ -5,6 +5,7 @@ description = "Alerte GPS à l'approche des limites d'une commune"
 readme = "README.md"
 requires-python = ">=3.14"
 dependencies = [
+    "cython>=3.0.0",
     "kivy>=2.3.0",
     "plyer>=2.1.0",
 ]

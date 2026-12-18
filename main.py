@@ -22,12 +22,37 @@ EARTH_RADIUS_METERS = 6_371_000
 ALERT_DISTANCE_METERS = 30
 ALERT_RESET_DISTANCE_METERS = 40
 COMMUNE_API_URL = "https://geo.api.gouv.fr/communes"
+BOUNDARY_EPSILON = 1e-9
+
+
+def _point_on_segment(
+    longitude: float,
+    latitude: float,
+    start: list[float] | tuple[float, float],
+    end: list[float] | tuple[float, float],
+) -> bool:
+    x1, y1 = start[:2]
+    x2, y2 = end[:2]
+    delta_x = x2 - x1
+    delta_y = y2 - y1
+    length_squared = delta_x * delta_x + delta_y * delta_y
+
+    if length_squared == 0:
+        return math.hypot(longitude - x1, latitude - y1) <= BOUNDARY_EPSILON
+
+    projection = ((longitude - x1) * delta_x + (latitude - y1) * delta_y) / length_squared
+    clamped_projection = max(0.0, min(1.0, projection))
+    closest_longitude = x1 + clamped_projection * delta_x
+    closest_latitude = y1 + clamped_projection * delta_y
+    return math.hypot(longitude - closest_longitude, latitude - closest_latitude) <= BOUNDARY_EPSILON
 
 
 def _point_in_ring(longitude: float, latitude: float, ring: list[list[float]]) -> bool:
     inside = False
     previous = ring[-1]
     for current in ring:
+        if _point_on_segment(longitude, latitude, previous, current):
+            return True
         x1, y1 = previous[:2]
         x2, y2 = current[:2]
         if (y1 > latitude) != (y2 > latitude):

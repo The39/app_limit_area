@@ -5,6 +5,17 @@ build/
 dist/
 wheels/
 *.egg-info
+.buildozer/
 
 # Virtual environments
 .venv
+
+# JavaScript dependencies and Android build output
+node_modules/
+android/.gradle/
+android/local.properties
+android/build/
+android/app/build/
+
+# IDE settings
+.idea/
