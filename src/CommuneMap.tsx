@@ -54,10 +54,10 @@ export default function CommuneMap({
     communeLayerRef.current?.remove();
     const communeLayer = L.geoJSON(geometry as GeoJsonObject, {
       style: {
-        color: "#c4e87b",
+        color: "#568b3f",
         weight: 2,
         opacity: 1,
-        fillColor: "#b3df68",
+        fillColor: "#568b3f",
         fillOpacity: 0.22,
         lineCap: "round",
         lineJoin: "round",
@@ -86,17 +86,17 @@ export default function CommuneMap({
     const latLng: L.LatLngExpression = [position.latitude, position.longitude];
     L.circle(latLng, {
       radius: 12,
-      color: "#ffcf70",
+      color: "#e53935",
       weight: 1,
       opacity: 0.45,
-      fillColor: "#ffcf70",
+      fillColor: "#e53935",
       fillOpacity: 0.18,
     }).addTo(positionLayer);
     L.circleMarker(latLng, {
       radius: 6,
       color: "#101914",
       weight: 2,
-      fillColor: "#ffcf70",
+      fillColor: "#e53935",
       fillOpacity: 1,
     }).addTo(positionLayer);
 

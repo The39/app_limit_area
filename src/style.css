@@ -336,12 +336,12 @@ input::placeholder {
 }
 
 .commune-swatch {
-  border: 1px solid var(--accent);
-  background: #b3df6860;
+  border: 1px solid #568b3f;
+  background: #568b3f;
 }
 
 .person-swatch {
-  background: var(--warning);
+  background: #e53935;
 }
 
 .map-status {
