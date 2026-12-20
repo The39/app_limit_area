@@ -122,6 +122,18 @@ export default function CommuneMap({
           aria-label={`Carte du contour de ${name}${position ? " et de votre position GPS" : ""}`}
         />
         <span className="map-name">{name}</span>
+        <button
+          className="button button-secondary map-recenter"
+          type="button"
+          disabled={!position}
+          onClick={() => {
+            const map = mapRef.current;
+            if (!map || !position) return;
+            map.setView([position.latitude, position.longitude], map.getZoom());
+          }}
+        >
+          Recentrer
+        </button>
       </div>
       <div className="map-legend" aria-live="polite">
         <span className="map-legend-item">
@@ -130,9 +142,7 @@ export default function CommuneMap({
         </span>
         <span className="map-legend-item">
           <span className="map-legend-swatch person-swatch" />
-          {position
-            ? "Votre position"
-            : "Position GPS en attente"}
+          {position ? "Votre position" : "Position GPS en attente"}
         </span>
       </div>
       <div className="map-status">
