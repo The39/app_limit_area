@@ -4,6 +4,7 @@ import {
   type CallbackID,
   type Position as CapacitorPosition,
 } from "@capacitor/geolocation";
+import { Capacitor } from "@capacitor/core";
 import { Haptics } from "@capacitor/haptics";
 import {
   distanceToBoundaryMeters,
@@ -68,6 +69,20 @@ function describeError(error: unknown): string {
   return error instanceof Error
     ? error.message
     : "Une erreur inattendue est survenue.";
+}
+
+function describeGpsError(error: unknown): string {
+  if (typeof error === "object" && error !== null && "code" in error) {
+    switch (error.code) {
+      case 1:
+        return "Autorisation de localisation refusée. Autorisez-la pour cette application dans les paramètres.";
+      case 2:
+        return "Position indisponible. Activez la localisation du téléphone et réessayez à l’extérieur.";
+      case 3:
+        return "Délai dépassé sans position. Vérifiez que la localisation est activée puis réessayez.";
+    }
+  }
+  return describeError(error);
 }
 
 export default function App() {
@@ -158,18 +173,20 @@ export default function App() {
     setStatus("Demande de l’autorisation GPS…");
 
     try {
-      let permissions = await Geolocation.checkPermissions();
-      if (
-        permissions.location !== "granted" &&
-        permissions.coarseLocation !== "granted"
-      ) {
-        permissions = await Geolocation.requestPermissions();
-      }
-      if (
-        permissions.location !== "granted" &&
-        permissions.coarseLocation !== "granted"
-      ) {
-        throw new Error("L’autorisation de localisation est nécessaire.");
+      if (Capacitor.isNativePlatform()) {
+        let permissions = await Geolocation.checkPermissions();
+        if (
+          permissions.location !== "granted" &&
+          permissions.coarseLocation !== "granted"
+        ) {
+          permissions = await Geolocation.requestPermissions();
+        }
+        if (
+          permissions.location !== "granted" &&
+          permissions.coarseLocation !== "granted"
+        ) {
+          throw new Error("L’autorisation de localisation est nécessaire.");
+        }
       }
 
       setStatus("Recherche de la position GPS…");
@@ -177,7 +194,7 @@ export default function App() {
         { enableHighAccuracy: true, timeout: 15_000, maximumAge: 0 },
         (nextPosition, watchError) => {
           if (watchError) {
-            setError(`Erreur GPS : ${describeError(watchError)}`);
+            setError(`Erreur GPS : ${describeGpsError(watchError)}`);
             return;
           }
           if (!nextPosition) return;
@@ -191,7 +208,9 @@ export default function App() {
       setStatus("Recherche de la position GPS…");
     } catch (startError) {
       setTracking("stopped");
-      setError(`Impossible de démarrer le GPS : ${describeError(startError)}`);
+      setError(
+        `Impossible de démarrer le GPS : ${describeGpsError(startError)}`,
+      );
       setStatus("Autorisez la localisation puis réessayez.");
     }
   }
