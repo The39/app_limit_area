@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import * as L from "leaflet";
 import type { GeoJsonObject } from "geojson";
 import type { CommuneGeometry, Position } from "./geometry.ts";
@@ -10,6 +10,31 @@ type CommuneMapProps = {
   distance: number | null;
   inside: boolean | null;
 };
+
+type CompassOrientationEvent = DeviceOrientationEvent & {
+  webkitCompassHeading?: number;
+};
+
+type CompassEventConstructor = typeof DeviceOrientationEvent & {
+  requestPermission?: () => Promise<"granted" | "denied">;
+};
+
+function offsetPosition(
+  position: Position,
+  heading: number,
+  distance: number,
+): [number, number] {
+  const radians = (heading * Math.PI) / 180;
+  const north = distance * Math.cos(radians);
+  const east = distance * Math.sin(radians);
+  const latitude = position.latitude + (north / 6_378_137) * (180 / Math.PI);
+  const longitude =
+    position.longitude +
+    (east / (6_378_137 * Math.cos((position.latitude * Math.PI) / 180))) *
+      (180 / Math.PI);
+
+  return [latitude, longitude];
+}
 
 export default function CommuneMap({
   name,
@@ -23,6 +48,67 @@ export default function CommuneMap({
   const communeLayerRef = useRef<L.GeoJSON | null>(null);
   const positionLayerRef = useRef<L.LayerGroup | null>(null);
   const initialPositionFitRef = useRef(false);
+  const [heading, setHeading] = useState<number | null>(null);
+  const [compassEnabled, setCompassEnabled] = useState(false);
+  const [compassError, setCompassError] = useState("");
+
+  useEffect(() => {
+    if (!compassEnabled) return;
+
+    function updateHeading(event: DeviceOrientationEvent) {
+      const orientationEvent = event as CompassOrientationEvent;
+      const compassHeading =
+        typeof orientationEvent.webkitCompassHeading === "number"
+          ? orientationEvent.webkitCompassHeading
+          : event.absolute && event.alpha !== null
+            ? 360 - event.alpha
+            : null;
+      if (compassHeading === null || !Number.isFinite(compassHeading)) return;
+
+      setHeading(Math.round((compassHeading + 360) % 360));
+    }
+
+    window.addEventListener("deviceorientation", updateHeading);
+    return () => window.removeEventListener("deviceorientation", updateHeading);
+  }, [compassEnabled]);
+
+  async function toggleCompass() {
+    if (compassEnabled) {
+      setCompassEnabled(false);
+      setHeading(null);
+      setCompassError("");
+      return;
+    }
+
+    setCompassError("");
+    if (typeof window.DeviceOrientationEvent === "undefined") {
+      setCompassError("La boussole n’est pas disponible sur cet appareil.");
+      return;
+    }
+
+    const orientationConstructor =
+      window.DeviceOrientationEvent as CompassEventConstructor;
+    try {
+      if (orientationConstructor.requestPermission) {
+        const permission = await orientationConstructor.requestPermission();
+        if (permission !== "granted") {
+          setCompassError(
+            "Autorisez l’accès à l’orientation pour afficher le cap.",
+          );
+          return;
+        }
+      }
+
+      setHeading(null);
+      setCompassEnabled(true);
+    } catch (permissionError) {
+      setCompassError(
+        permissionError instanceof Error
+          ? `Accès à la boussole impossible : ${permissionError.message}`
+          : "Accès à la boussole impossible. Vérifiez les autorisations de l’appareil.",
+      );
+    }
+  }
 
   useEffect(() => {
     if (!mapContainerRef.current || mapRef.current) return;
@@ -84,6 +170,34 @@ export default function CommuneMap({
     }
 
     const latLng: L.LatLngExpression = [position.latitude, position.longitude];
+    if (heading !== null) {
+      const base = offsetPosition(position, heading, 22);
+      const tip = offsetPosition(position, heading, 34);
+      const left = offsetPosition(
+        { latitude: base[0], longitude: base[1] },
+        heading - 90,
+        7,
+      );
+      const right = offsetPosition(
+        { latitude: base[0], longitude: base[1] },
+        heading + 90,
+        7,
+      );
+      L.polyline([latLng, base], {
+        color: "#101914",
+        weight: 7,
+        opacity: 1,
+        lineCap: "round",
+      }).addTo(positionLayer);
+      L.polygon([tip, left, right], {
+        color: "#101914",
+        weight: 2,
+        fillColor: "#ffcf70",
+        fillOpacity: 1,
+        lineJoin: "round",
+      }).addTo(positionLayer);
+    }
+
     L.circle(latLng, {
       radius: 12,
       color: "#e53935",
@@ -110,7 +224,7 @@ export default function CommuneMap({
         map.setView(latLng, 16);
       }
     }
-  }, [position]);
+  }, [heading, position]);
 
   return (
     <>
@@ -134,6 +248,23 @@ export default function CommuneMap({
         >
           Recentrer
         </button>
+      </div>
+      <div className="map-compass-controls">
+        <button
+          className="button button-secondary"
+          type="button"
+          onClick={() => void toggleCompass()}
+        >
+          {compassEnabled ? "Désactiver la boussole" : "Activer la boussole"}
+        </button>
+        <span role="status">
+          {compassError ||
+            (heading === null
+              ? compassEnabled
+                ? "En attente du cap du téléphone…"
+                : "Orientation du téléphone désactivée"
+              : `Cap du téléphone : ${heading}°`)}
+        </span>
       </div>
       <div className="map-legend" aria-live="polite">
         <span className="map-legend-item">

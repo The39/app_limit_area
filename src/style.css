@@ -328,6 +328,19 @@ input::placeholder {
   background: #26372a;
 }
 
+.map-compass-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-top: 12px;
+}
+
+.map-compass-controls > span {
+  color: var(--muted);
+  font-size: 12px;
+}
+
 .map-legend {
   display: flex;
   flex-wrap: wrap;

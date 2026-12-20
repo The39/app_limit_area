@@ -12,6 +12,8 @@ l’approche du contour officiel d’une commune française.
   [geo.api.gouv.fr](https://geo.api.gouv.fr/).
 - Suivre la position GPS et afficher la distance ainsi que le côté de la
   limite où se trouve l’utilisateur.
+- Afficher une flèche orientée selon le cap du téléphone sur la carte, après
+  activation de la boussole et autorisation de l’accès aux capteurs si demandée.
 - Vibrer une fois à moins de 30 m du contour. L’alerte se réarme à partir de
   40 m afin d’éviter les vibrations répétées.
 
@@ -39,6 +41,11 @@ npm run lint
 npm run format:check
 npm run build
 ```
+
+Pour afficher le cap, appuyer sur « Activer la boussole » depuis la carte et
+autoriser l’accès aux capteurs si le téléphone le demande. La flèche indique
+le haut du téléphone par rapport au nord ; la disponibilité et la précision
+dépendent de l’appareil et de ses capteurs.
 
 ## Installation et utilisation hors ligne
 
