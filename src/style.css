@@ -245,11 +245,24 @@ input::placeholder {
     radial-gradient(circle at 50% 48%, #8ab95712, transparent 65%), #121b16;
 }
 
-.commune-map-svg {
+.commune-map-leaflet {
   display: block;
   width: 100%;
-  height: auto;
+  height: 230px;
   aspect-ratio: 360 / 230;
+  background: #101914;
+}
+
+.commune-map-leaflet .leaflet-control-zoom,
+.commune-map-leaflet .leaflet-control-attribution {
+  border-color: #38493d;
+  border-radius: 8px;
+}
+
+.commune-map-leaflet .leaflet-control-attribution {
+  border-radius: 6px 0 0 0;
+  color: #546258;
+  background: #ffffffd9;
 }
 
 .map-grid {
