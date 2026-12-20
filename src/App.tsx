@@ -6,6 +6,7 @@ import {
 } from "@capacitor/geolocation";
 import { Capacitor } from "@capacitor/core";
 import { Haptics } from "@capacitor/haptics";
+import CommuneMap from "./CommuneMap.tsx";
 import {
   distanceToBoundaryMeters,
   isCommuneGeometry,
@@ -231,8 +232,6 @@ export default function App() {
   }
 
   const validCode = INSEE_CODE.test(code.trim().toUpperCase());
-  const distanceText = distance === null ? "--" : `${Math.round(distance)} m`;
-
   return (
     <main className="app-shell">
       <header className="topbar">
@@ -298,21 +297,18 @@ export default function App() {
           <span className="step">02</span>
           <div>
             <p className="eyebrow">Suivi en direct</p>
-            <h2>Distance à la limite</h2>
+            <h2>Carte de situation</h2>
           </div>
         </div>
-        <div
-          className={`distance-display ${distance !== null && distance <= ALERT_DISTANCE_METERS ? "near" : ""}`}
-        >
-          <span className="distance-value">{distanceText}</span>
-          <span className="distance-caption">
-            {inside === null
-              ? "En attente de position"
-              : inside
-                ? "Vous êtes dans la commune"
-                : "Vous êtes hors de la commune"}
-          </span>
-        </div>
+        {commune && (
+          <CommuneMap
+            name={commune.name}
+            geometry={commune.geometry}
+            position={position}
+            distance={distance}
+            inside={inside}
+          />
+        )}
         <div className="status-row">
           <span className={`status-dot ${tracking === "active" ? "on" : ""}`} />
           <span>{status}</span>
