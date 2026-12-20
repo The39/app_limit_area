@@ -1,6 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { fetchCommune } from "./communes.ts";
+import {
+  fetchCommune,
+  listSavedCommunes,
+  preloadedCommunes,
+  readSavedCommune,
+} from "./communes.ts";
 
 const geometry = {
   type: "Polygon",
@@ -50,9 +55,28 @@ test("enregistre un contour valide et le retrouve hors ligne par code", async ()
   const saved = await fetchCommune("75056", offline, () => storage);
   assert.equal(saved.fromCache, true);
   assert.deepEqual(saved.commune, loaded.commune);
+  assert.deepEqual(listSavedCommunes(storage), {
+    communes: [{ code: "75056", name: "Exemple" }],
+    invalidEntries: false,
+  });
+  assert.deepEqual(readSavedCommune("75056", storage), loaded.commune);
   await assert.rejects(
     fetchCommune("75057", offline, () => storage),
     /Hors ligne/,
+  );
+});
+
+test("les trois communes demandées ont un contour préchargé", () => {
+  assert.deepEqual(
+    preloadedCommunes.map(({ code, name }) => ({ code, name })),
+    [
+      { code: "38389", name: "Saint-Georges-d'Espéranche" },
+      { code: "25176", name: "Courvières" },
+      { code: "39013", name: "Arbois" },
+    ],
+  );
+  assert.ok(
+    preloadedCommunes.every((item) => item.geometry.coordinates.length),
   );
 });
 
@@ -88,4 +112,17 @@ test("rejette un contour enregistré corrompu", async () => {
     fetchCommune("75056", offline, () => storage),
     /contour enregistré hors ligne est invalide/,
   );
+  assert.deepEqual(listSavedCommunes(storage), {
+    communes: [],
+    invalidEntries: true,
+  });
+});
+
+test("signale les erreurs d’accès au stockage pendant la lecture de la liste", () => {
+  const storage = memoryStorage();
+  storage.setItem("commune-contour:75056", "{}");
+  storage.getItem = () => {
+    throw new Error("Stockage indisponible");
+  };
+  assert.throws(() => listSavedCommunes(storage), /Stockage indisponible/);
 });

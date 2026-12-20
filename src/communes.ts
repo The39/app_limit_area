@@ -1,12 +1,26 @@
 import { isCommuneGeometry, type CommuneGeometry } from "./geometry.ts";
+import preloadedData from "./communes-preloaded.json" with { type: "json" };
 
 const COMMUNE_API_URL = "https://geo.api.gouv.fr/communes";
 const STORAGE_PREFIX = "commune-contour:";
 
-type Commune = {
+export type Commune = {
   name: string;
   geometry: CommuneGeometry;
 };
+
+export type CommuneChoice = {
+  code: string;
+  name: string;
+};
+
+export const preloadedCommunes: (Commune & CommuneChoice)[] = preloadedData.map(
+  (item) => {
+    if (!isCommuneGeometry(item.geometry))
+      throw new Error(`Le contour préchargé de ${item.name} est invalide.`);
+    return { code: item.code, name: item.name, geometry: item.geometry };
+  },
+);
 
 type CommuneResult = {
   commune: Commune;
@@ -19,6 +33,8 @@ type CommuneFeature = {
   properties?: { nom?: unknown };
 };
 
+class SavedContourError extends Error {}
+
 function isCommune(value: unknown): value is Commune {
   return (
     typeof value === "object" &&
@@ -28,6 +44,54 @@ function isCommune(value: unknown): value is Commune {
     "geometry" in value &&
     isCommuneGeometry(value.geometry)
   );
+}
+
+export function readSavedCommune(
+  code: string,
+  storage: Storage = localStorage,
+): Commune | null {
+  const cached = storage.getItem(STORAGE_PREFIX + code);
+  if (cached === null) return null;
+  let saved: unknown;
+  try {
+    saved = JSON.parse(cached);
+  } catch {
+    throw new SavedContourError(
+      "Le contour enregistré hors ligne est illisible.",
+    );
+  }
+  if (!isCommune(saved))
+    throw new SavedContourError(
+      "Le contour enregistré hors ligne est invalide.",
+    );
+  return saved;
+}
+
+export function listSavedCommunes(storage: Storage = localStorage): {
+  communes: CommuneChoice[];
+  invalidEntries: boolean;
+} {
+  const communes: CommuneChoice[] = [];
+  let invalidEntries = false;
+  for (let index = 0; index < storage.length; index++) {
+    const key = storage.key(index);
+    if (!key?.startsWith(STORAGE_PREFIX)) continue;
+    const code = key.slice(STORAGE_PREFIX.length);
+    if (!/^[0-9A-Z]{5}$/.test(code)) {
+      invalidEntries = true;
+      continue;
+    }
+    let commune: Commune | null;
+    try {
+      commune = readSavedCommune(code, storage);
+    } catch (error) {
+      if (!(error instanceof SavedContourError)) throw error;
+      invalidEntries = true;
+      continue;
+    }
+    if (commune) communes.push({ code, name: commune.name });
+  }
+  return { communes, invalidEntries };
 }
 
 export async function fetchCommune(
@@ -70,23 +134,24 @@ export async function fetchCommune(
       geometry: feature.geometry,
     };
   } catch (networkError) {
-    let cached: string | null;
+    let storage: Storage;
     try {
-      cached = getStorage().getItem(STORAGE_PREFIX + code);
+      storage = getStorage();
     } catch {
       throw new Error(
         "Le contour est inaccessible et le stockage hors ligne est indisponible.",
       );
     }
-    if (cached === null) throw networkError;
-    let saved: unknown;
+    let saved: Commune | null;
     try {
-      saved = JSON.parse(cached);
-    } catch {
-      throw new Error("Le contour enregistré hors ligne est illisible.");
+      saved = readSavedCommune(code, storage);
+    } catch (error) {
+      if (error instanceof SavedContourError) throw error;
+      throw new Error(
+        "Le contour est inaccessible et le stockage hors ligne est indisponible.",
+      );
     }
-    if (!isCommune(saved))
-      throw new Error("Le contour enregistré hors ligne est invalide.");
+    if (saved === null) throw networkError;
     return { commune: saved, fromCache: true, storageWarning: false };
   }
 

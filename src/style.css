@@ -31,7 +31,8 @@ body {
 }
 
 button,
-input {
+input,
+select {
   font: inherit;
 }
 
@@ -161,7 +162,8 @@ label {
   gap: 9px;
 }
 
-input {
+input,
+select {
   width: 100%;
   min-width: 0;
   height: 48px;
@@ -175,13 +177,18 @@ input {
   letter-spacing: 0.08em;
 }
 
-input:focus {
+input:focus,
+select:focus {
   border-color: var(--accent);
   box-shadow: 0 0 0 3px #c4e87b20;
 }
 
 input::placeholder {
   color: #718075;
+}
+
+.add-commune {
+  margin-top: 22px;
 }
 
 .button {

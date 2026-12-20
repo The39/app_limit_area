@@ -1,3 +1,4 @@
 .buildozer/
 .vscode/
 android/
+src/communes-preloaded.json

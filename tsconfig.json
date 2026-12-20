@@ -4,6 +4,7 @@
     "outDir": "dist",
     "module": "esnext",
     "moduleResolution": "bundler",
+    "resolveJsonModule": true,
     "target": "es2022",
     "types": ["node", "vite/client", "vite-plugin-pwa/client"],
     "erasableSyntaxOnly": true,

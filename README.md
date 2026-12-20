@@ -5,7 +5,9 @@ l’approche du contour officiel d’une commune française.
 
 ## Fonctionnalités
 
-- Saisir un code INSEE à cinq caractères, y compris les codes corses.
+- Choisir Saint-Georges-d'Espéranche, Courvières ou Arbois, dont les contours
+  sont intégrés à l’application, ou ajouter une commune par code INSEE à cinq
+  caractères, y compris les codes corses.
 - Charger le contour communal depuis l’API officielle
   [geo.api.gouv.fr](https://geo.api.gouv.fr/).
 - Suivre la position GPS et afficher la distance ainsi que le côté de la
@@ -43,11 +45,13 @@ npm run build
 Publier le contenu de `dist` sur un serveur HTTPS, puis installer l’application
 depuis le menu du navigateur (sur iPhone : Partager, puis « Sur l’écran
 d’accueil »). L’interface et ses ressources sont enregistrées après la première
-visite. Charger chaque commune avec Internet avant de partir : son contour est
-conservé sur l’appareil et peut être retrouvé en saisissant à nouveau son code
-INSEE. Si le réseau est indisponible, le contour enregistré peut être ancien.
-Le stockage du navigateur peut être effacé ou indisponible ; vérifier l’accès
-hors ligne avant de partir.
+visite. Les contours de Saint-Georges-d'Espéranche (38389), Courvières (25176)
+et Arbois (39013), téléchargés depuis geo.api.gouv.fr le 20 décembre 2026,
+sont intégrés à l’application. Ajouter les autres communes avec Internet avant
+de partir : elles resteront disponibles dans la liste sur cet appareil.
+Les contours préchargés ou enregistrés peuvent être anciens. Le stockage du
+navigateur peut être effacé ou indisponible ; vérifier l’accès hors ligne avant
+de partir.
 
 Après publication d’une nouvelle version, l’application propose une mise à jour
 quand elle est disponible. Arrêter le suivi GPS avant de l’appliquer. Le mode
