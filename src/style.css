@@ -107,7 +107,7 @@ button {
   line-height: 1.12;
 }
 
-.intro > p:last-child {
+.intro > p:not(.eyebrow, .hint) {
   max-width: 390px;
   margin: 12px 0 0;
   color: #aab8ad;

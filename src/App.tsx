@@ -6,58 +6,20 @@ import {
 } from "@capacitor/geolocation";
 import { Capacitor } from "@capacitor/core";
 import { Haptics } from "@capacitor/haptics";
+import { registerSW } from "virtual:pwa-register";
 import CommuneMap from "./CommuneMap.tsx";
+import { fetchCommune } from "./communes.ts";
 import {
   distanceToBoundaryMeters,
-  isCommuneGeometry,
   type CommuneGeometry,
   type Position,
 } from "./geometry.ts";
 
-const COMMUNE_API_URL = "https://geo.api.gouv.fr/communes";
 const ALERT_DISTANCE_METERS = 30;
 const ALERT_RESET_DISTANCE_METERS = 40;
 const INSEE_CODE = /^[0-9A-Z]{5}$/;
 
-type CommuneFeature = {
-  geometry: unknown;
-  properties?: { nom?: unknown };
-};
-
 type TrackingState = "stopped" | "starting" | "active";
-
-async function fetchCommune(code: string): Promise<{
-  name: string;
-  geometry: CommuneGeometry;
-}> {
-  const query = new URLSearchParams({
-    code,
-    fields: "nom,code",
-    format: "geojson",
-    geometry: "contour",
-  });
-  const response = await fetch(`${COMMUNE_API_URL}?${query}`);
-  if (!response.ok)
-    throw new Error(
-      `L’API des communes répond avec le statut ${response.status}.`,
-    );
-
-  const result: unknown = await response.json();
-  if (
-    typeof result !== "object" ||
-    result === null ||
-    !("features" in result) ||
-    !Array.isArray(result.features)
-  ) {
-    throw new Error("La réponse de l’API des communes est invalide.");
-  }
-  const feature = result.features[0] as CommuneFeature | undefined;
-  if (!feature || !isCommuneGeometry(feature.geometry))
-    throw new Error("Commune introuvable ou contour indisponible.");
-  const name =
-    typeof feature.properties?.nom === "string" ? feature.properties.nom : code;
-  return { name, geometry: feature.geometry };
-}
 
 function gpsPosition(position: CapacitorPosition): Position {
   return {
@@ -100,8 +62,24 @@ export default function App() {
   const [status, setStatus] = useState("Entrez le code INSEE d’une commune.");
   const [error, setError] = useState("");
   const [loadingCommune, setLoadingCommune] = useState(false);
+  const [usingSavedContour, setUsingSavedContour] = useState(false);
+  const [updateAvailable, setUpdateAvailable] = useState(false);
+  const [pwaError, setPwaError] = useState("");
   const watchId = useRef<CallbackID | null>(null);
   const alerting = useRef(false);
+  const updateApp = useRef<((reloadPage?: boolean) => Promise<void>) | null>(
+    null,
+  );
+
+  useEffect(() => {
+    if (Capacitor.isNativePlatform()) return;
+    updateApp.current = registerSW({
+      immediate: true,
+      onNeedRefresh: () => setUpdateAvailable(true),
+      onRegisterError: () =>
+        setPwaError("L’application ne peut pas être préparée hors ligne."),
+    });
+  }, []);
 
   useEffect(() => {
     return () => {
@@ -148,13 +126,20 @@ export default function App() {
     setStatus("Recherche du contour officiel…");
     try {
       const loaded = await fetchCommune(normalizedCode);
-      setCommune(loaded);
+      setCommune(loaded.commune);
+      setUsingSavedContour(loaded.fromCache);
       setPosition(null);
       setAccuracy(null);
       setDistance(null);
       setInside(null);
       alerting.current = false;
-      setStatus(`Commune chargée : ${loaded.name}`);
+      setStatus(
+        `Commune chargée : ${loaded.commune.name}${loaded.fromCache ? " (contour enregistré, potentiellement ancien)" : ""}`,
+      );
+      if (loaded.storageWarning)
+        setError(
+          "Contour chargé, mais son enregistrement hors ligne a échoué.",
+        );
     } catch (loadError) {
       setError(
         `Impossible de charger la commune : ${describeError(loadError)}`,
@@ -251,7 +236,40 @@ export default function App() {
           Une vibration vous avertit à l’approche du contour officiel de la
           commune sélectionnée.
         </p>
+        <p className="hint">
+          Le suivi peut s’interrompre en arrière-plan ou écran verrouillé. La
+          vibration n’est pas disponible sur tous les navigateurs : ne vous y
+          fiez pas comme seul moyen de repérage.
+        </p>
       </section>
+
+      {pwaError && (
+        <p className="error-message" role="alert">
+          {pwaError}
+        </p>
+      )}
+      {updateAvailable && (
+        <section className="panel" aria-live="polite">
+          <p>
+            Une mise à jour est disponible. Arrêtez le suivi avant de
+            l’installer.
+          </p>
+          <button
+            className="button button-secondary"
+            type="button"
+            disabled={tracking !== "stopped"}
+            onClick={() => {
+              void updateApp
+                .current?.(true)
+                .catch(() =>
+                  setPwaError("Impossible d’installer la mise à jour."),
+                );
+            }}
+          >
+            Mettre à jour
+          </button>
+        </section>
+      )}
 
       <section className="panel commune-panel">
         <div className="section-heading">
@@ -288,7 +306,14 @@ export default function App() {
           </div>
           <p className="hint">
             Les contours proviennent de l’API officielle geo.api.gouv.fr.
+            Chargez une commune avec Internet pour pouvoir la retrouver hors
+            ligne.
           </p>
+          {usingSavedContour && (
+            <p className="hint" role="status">
+              Contour enregistré sur cet appareil : il peut être ancien.
+            </p>
+          )}
         </form>
       </section>
 

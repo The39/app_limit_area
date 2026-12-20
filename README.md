@@ -38,6 +38,27 @@ npm run format:check
 npm run build
 ```
 
+## Installation et utilisation hors ligne
+
+Publier le contenu de `dist` sur un serveur HTTPS, puis installer l’application
+depuis le menu du navigateur (sur iPhone : Partager, puis « Sur l’écran
+d’accueil »). L’interface et ses ressources sont enregistrées après la première
+visite. Charger chaque commune avec Internet avant de partir : son contour est
+conservé sur l’appareil et peut être retrouvé en saisissant à nouveau son code
+INSEE. Si le réseau est indisponible, le contour enregistré peut être ancien.
+Le stockage du navigateur peut être effacé ou indisponible ; vérifier l’accès
+hors ligne avant de partir.
+
+Après publication d’une nouvelle version, l’application propose une mise à jour
+quand elle est disponible. Arrêter le suivi GPS avant de l’appliquer. Le mode
+hors ligne et l’installation doivent être testés avec le build de production,
+pas avec le serveur de développement Vite.
+
+Le GPS peut fonctionner sans Internet, mais son acquisition et sa précision
+varient. Le suivi et les alertes ne sont pas garantis en arrière-plan ou écran
+verrouillé. La vibration dépend du navigateur et n’est notamment pas disponible
+sur Safari iOS : ne pas se fier à cette alerte comme seul moyen de repérage.
+
 ## Android avec Capacitor
 
 Installer Android Studio, un JDK pris en charge par la version d’Android Gradle
