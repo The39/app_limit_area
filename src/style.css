@@ -421,18 +421,24 @@ input::placeholder {
   white-space: nowrap;
 }
 
-.map-recenter {
+.map-controls {
   position: absolute;
   top: 10px;
   right: 10px;
   z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.map-controls .button {
   min-height: 36px;
   padding: 0 11px;
   border: 1px solid #405140;
   background: #101914ef;
 }
 
-.map-recenter:not(:disabled):hover {
+.map-controls .button:not(:disabled):hover {
   background: #26372a;
 }
 

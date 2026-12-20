@@ -35,6 +35,14 @@ export default function CommuneMap({
   const [compassEnabled, setCompassEnabled] = useState(false);
   const [compassError, setCompassError] = useState("");
 
+  function fitCommuneBounds() {
+    const map = mapRef.current;
+    const bounds = communeLayerRef.current?.getBounds();
+    if (map && bounds?.isValid()) {
+      map.fitBounds(bounds, { padding: [18, 18], maxZoom: 15 });
+    }
+  }
+
   useEffect(() => {
     if (!compassEnabled) return;
 
@@ -163,10 +171,7 @@ export default function CommuneMap({
     communeLayerRef.current = communeLayer;
     initialPositionFitRef.current = false;
 
-    const communeBounds = communeLayer.getBounds();
-    if (communeBounds.isValid()) {
-      map.fitBounds(communeBounds, { padding: [18, 18], maxZoom: 15 });
-    }
+    fitCommuneBounds();
   }, [geometry]);
 
   useEffect(() => {
@@ -234,18 +239,27 @@ export default function CommuneMap({
           aria-label={`Carte du contour de ${name}${position ? " et de votre position GPS" : ""}`}
         />
         <span className="map-name">{name}</span>
-        <button
-          className="button button-secondary map-recenter"
-          type="button"
-          disabled={!position}
-          onClick={() => {
-            const map = mapRef.current;
-            if (!map || !position) return;
-            map.setView([position.latitude, position.longitude], map.getZoom());
-          }}
-        >
-          Recentrer
-        </button>
+        <div className="map-controls">
+          <button
+            className="button button-secondary"
+            type="button"
+            disabled={!position}
+            onClick={() => {
+              const map = mapRef.current;
+              if (!map || !position) return;
+              map.setView([position.latitude, position.longitude], map.getZoom());
+            }}
+          >
+            Recentrer
+          </button>
+          <button
+            className="button button-secondary"
+            type="button"
+            onClick={fitCommuneBounds}
+          >
+            Zoom initial
+          </button>
+        </div>
       </div>
       <div className="map-compass-controls">
         <button
