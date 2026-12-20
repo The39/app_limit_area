@@ -190,7 +190,7 @@ export default function CommuneMap({
           className: "heading-arrow-icon",
           iconSize: [64, 64],
           iconAnchor: [32, 32],
-          html: `<svg viewBox="0 0 64 64" aria-hidden="true"><g transform="rotate(${heading} 32 32)"><path d="M32 34V5M32 5 20 19M32 5 44 19" fill="none" stroke="#101914" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><path d="M32 34V5M32 5 20 19M32 5 44 19" fill="none" stroke="#ffcf70" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></g></svg>`,
+          html: `<svg viewBox="0 0 64 64" aria-hidden="true"><g transform="rotate(${heading} 32 32)"><path d="M32 63V5M32 5 26 12M32 5 38 12" fill="none" stroke="#101914" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><path d="M32 63V5M32 5 26 12M32 5 38 12" fill="none" stroke="#ffcf70" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></g></svg>`,
         }),
       }).addTo(positionLayer);
     }
