@@ -24,6 +24,200 @@ const INSEE_CODE = /^[0-9A-Z]{5}$/;
 
 type TrackingState = "stopped" | "starting" | "active";
 
+function CommuneSelector({
+  selectedCode,
+  savedCommunes,
+  disabled,
+  onSelect,
+}: {
+  selectedCode: string;
+  savedCommunes: CommuneChoice[];
+  disabled: boolean;
+  onSelect: (code: string) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const [activeIndex, setActiveIndex] = useState(0);
+  const search = useRef({ text: "", time: 0 });
+  const choices = [...preloadedCommunes, ...savedCommunes];
+  const selectedIndex = choices.findIndex((item) => item.code === selectedCode);
+  const selectedChoice = choices[selectedIndex];
+  const isOpen = open && !disabled;
+
+  function openList(index: number) {
+    setActiveIndex(index);
+    setOpen(true);
+  }
+
+  function choose(index: number) {
+    const choice = choices[index];
+    if (!choice) throw new Error("Commune sélectionnée introuvable.");
+    onSelect(choice.code);
+    setOpen(false);
+  }
+
+  function handleKeyDown(event: React.KeyboardEvent<HTMLButtonElement>) {
+    switch (event.key) {
+      case "ArrowDown":
+      case "ArrowUp": {
+        event.preventDefault();
+        const step = event.key === "ArrowDown" ? 1 : -1;
+        if (!isOpen) {
+          openList(
+            selectedIndex >= 0
+              ? selectedIndex
+              : step === 1
+                ? 0
+                : choices.length - 1,
+          );
+        } else {
+          setActiveIndex((index) =>
+            Math.max(0, Math.min(choices.length - 1, index + step)),
+          );
+        }
+        break;
+      }
+      case "Home":
+      case "End":
+        if (isOpen) {
+          event.preventDefault();
+          setActiveIndex(event.key === "Home" ? 0 : choices.length - 1);
+        }
+        break;
+      case "Enter":
+      case " ":
+        event.preventDefault();
+        if (isOpen) choose(activeIndex);
+        else openList(Math.max(0, selectedIndex));
+        break;
+      case "Escape":
+        if (isOpen) {
+          event.preventDefault();
+          setOpen(false);
+        }
+        break;
+      default:
+        if (
+          event.key.length === 1 &&
+          !event.ctrlKey &&
+          !event.metaKey &&
+          !event.altKey
+        ) {
+          const now = Date.now();
+          const normalize = (value: string) =>
+            value
+              .normalize("NFD")
+              .replace(/\p{Diacritic}/gu, "")
+              .toLowerCase();
+          const key = normalize(event.key);
+          const text =
+            now - search.current.time < 700 ? search.current.text + key : key;
+          search.current = { text, time: now };
+          const index = choices.findIndex((item) =>
+            normalize(item.name).startsWith(text),
+          );
+          if (index >= 0) {
+            event.preventDefault();
+            openList(index);
+          }
+        }
+    }
+  }
+
+  useEffect(() => {
+    if (!isOpen) return;
+    document
+      .getElementById(`commune-option-${activeIndex}`)
+      ?.scrollIntoView({ block: "nearest" });
+  }, [activeIndex, isOpen]);
+
+  useEffect(() => {
+    if (disabled) setOpen(false);
+  }, [disabled]);
+
+  function renderChoices(items: CommuneChoice[], offset: number) {
+    return items.map((item, index) => {
+      const optionIndex = offset + index;
+      return (
+        <div
+          id={`commune-option-${optionIndex}`}
+          className={`commune-option ${activeIndex === optionIndex ? "is-active" : ""}`}
+          role="option"
+          aria-selected={item.code === selectedCode}
+          key={item.code}
+          onMouseDown={(event) => event.preventDefault()}
+          onClick={() => choose(optionIndex)}
+        >
+          <span>{item.name}</span>
+          <span className="commune-option-code">{item.code}</span>
+        </div>
+      );
+    });
+  }
+
+  return (
+    <div className="commune-selector" onBlur={() => setOpen(false)}>
+      <label id="commune-choice-label" htmlFor="commune-choice">
+        Communes disponibles
+      </label>
+      <button
+        id="commune-choice"
+        className="commune-selector-trigger"
+        type="button"
+        role="combobox"
+        aria-labelledby="commune-choice-label"
+        aria-expanded={isOpen}
+        aria-controls="commune-options"
+        aria-activedescendant={
+          isOpen ? `commune-option-${activeIndex}` : undefined
+        }
+        disabled={disabled}
+        onKeyDown={handleKeyDown}
+        onClick={() =>
+          isOpen ? setOpen(false) : openList(Math.max(0, selectedIndex))
+        }
+      >
+        <span>
+          {selectedChoice
+            ? `${selectedChoice.name} (${selectedCode})`
+            : "Sélectionner une commune"}
+        </span>
+        <span className="commune-selector-chevron" aria-hidden="true" />
+      </button>
+      {isOpen && (
+        <div
+          id="commune-options"
+          className="commune-options"
+          role="listbox"
+          aria-labelledby="commune-choice-label"
+        >
+          <div
+            className="commune-option-group"
+            role="group"
+            aria-label="Communes préchargées"
+          >
+            <div className="commune-option-heading" aria-hidden="true">
+              Communes préchargées
+            </div>
+            {renderChoices(preloadedCommunes, 0)}
+          </div>
+          {savedCommunes.length > 0 && (
+            <div
+              className="commune-option-group"
+              role="group"
+              aria-label="Communes ajoutées"
+            >
+              <div className="commune-option-heading" aria-hidden="true">
+                Communes ajoutées
+              </div>
+              {renderChoices(savedCommunes, preloadedCommunes.length)}
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
 function gpsPosition(position: CapacitorPosition): Position {
   return {
     longitude: position.coords.longitude,
@@ -335,33 +529,12 @@ export default function App() {
             <h2>{commune?.name ?? "Choisir une commune"}</h2>
           </div>
         </div>
-        <label htmlFor="commune-choice">Communes disponibles</label>
-        <select
-          id="commune-choice"
-          value={selectedCode}
+        <CommuneSelector
+          selectedCode={selectedCode}
+          savedCommunes={savedCommunes}
           disabled={tracking !== "stopped" || loadingCommune}
-          onChange={(event) => selectCommune(event.target.value)}
-        >
-          <option value="" disabled>
-            Sélectionner une commune
-          </option>
-          <optgroup label="Communes préchargées">
-            {preloadedCommunes.map((item) => (
-              <option value={item.code} key={item.code}>
-                {item.name} ({item.code})
-              </option>
-            ))}
-          </optgroup>
-          {savedCommunes.length > 0 && (
-            <optgroup label="Communes ajoutées">
-              {savedCommunes.map((item) => (
-                <option value={item.code} key={item.code}>
-                  {item.name} ({item.code})
-                </option>
-              ))}
-            </optgroup>
-          )}
-        </select>
+          onSelect={selectCommune}
+        />
         {contourOrigin && (
           <p className="hint" role="status">
             {contourOrigin === "preloaded"

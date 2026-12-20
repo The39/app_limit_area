@@ -187,6 +187,105 @@ input::placeholder {
   color: #718075;
 }
 
+.commune-selector {
+  position: relative;
+}
+
+.commune-selector-trigger {
+  display: flex;
+  width: 100%;
+  min-height: 48px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 14px;
+  border: 1px solid #425247;
+  border-radius: 12px;
+  color: #f3f5ef;
+  background: #111a15;
+  cursor: pointer;
+  font-size: 16px;
+  text-align: left;
+}
+
+.commune-selector-trigger:focus-visible {
+  border-color: var(--accent);
+  outline: none;
+  box-shadow: 0 0 0 3px #c4e87b20;
+}
+
+.commune-selector-trigger:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.commune-selector-chevron {
+  width: 9px;
+  height: 9px;
+  flex: 0 0 auto;
+  margin: 0 2px 4px 0;
+  border-right: 2px solid var(--accent);
+  border-bottom: 2px solid var(--accent);
+  transform: rotate(45deg);
+}
+
+.commune-selector-trigger[aria-expanded="true"] .commune-selector-chevron {
+  margin-top: 5px;
+  transform: rotate(225deg);
+}
+
+.commune-options {
+  position: absolute;
+  z-index: 10;
+  top: calc(100% + 6px);
+  right: 0;
+  left: 0;
+  max-height: 260px;
+  overflow-y: auto;
+  padding: 6px;
+  border: 1px solid #425247;
+  border-radius: 12px;
+  background: #19251e;
+  box-shadow: 0 14px 32px #080d0a99;
+}
+
+.commune-option-heading {
+  padding: 10px 10px 6px;
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.commune-option {
+  display: flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px;
+  border-radius: 8px;
+  color: #e8eee8;
+  cursor: pointer;
+  font-size: 14px;
+}
+
+.commune-option:hover,
+.commune-option.is-active {
+  background: #304137;
+}
+
+.commune-option[aria-selected="true"] {
+  color: var(--accent);
+}
+
+.commune-option-code {
+  flex: 0 0 auto;
+  color: var(--muted);
+  font-size: 12px;
+}
+
 .add-commune {
   margin-top: 22px;
 }
@@ -294,6 +393,15 @@ input::placeholder {
 .person-position-arrow {
   stroke-width: 1.5;
   stroke-linejoin: round;
+}
+
+.leaflet-div-icon.heading-arrow-icon {
+  border: 0;
+  background: transparent;
+}
+
+.heading-arrow-icon svg {
+  display: block;
 }
 
 .map-name {

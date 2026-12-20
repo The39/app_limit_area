@@ -19,23 +19,6 @@ type CompassEventConstructor = typeof DeviceOrientationEvent & {
   requestPermission?: () => Promise<"granted" | "denied">;
 };
 
-function offsetPosition(
-  position: Position,
-  heading: number,
-  distance: number,
-): [number, number] {
-  const radians = (heading * Math.PI) / 180;
-  const north = distance * Math.cos(radians);
-  const east = distance * Math.sin(radians);
-  const latitude = position.latitude + (north / 6_378_137) * (180 / Math.PI);
-  const longitude =
-    position.longitude +
-    (east / (6_378_137 * Math.cos((position.latitude * Math.PI) / 180))) *
-      (180 / Math.PI);
-
-  return [latitude, longitude];
-}
-
 export default function CommuneMap({
   name,
   geometry,
@@ -148,6 +131,8 @@ export default function CommuneMap({
       attribution:
         '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
     }).addTo(map);
+    map.createPane("headingArrowPane").style.zIndex = "410";
+    map.createPane("positionDotPane").style.zIndex = "420";
     mapRef.current = map;
     positionLayerRef.current = L.layerGroup().addTo(map);
 
@@ -197,30 +182,16 @@ export default function CommuneMap({
 
     const latLng: L.LatLngExpression = [position.latitude, position.longitude];
     if (heading !== null) {
-      const base = offsetPosition(position, heading, 22);
-      const tip = offsetPosition(position, heading, 34);
-      const left = offsetPosition(
-        { latitude: base[0], longitude: base[1] },
-        heading - 90,
-        7,
-      );
-      const right = offsetPosition(
-        { latitude: base[0], longitude: base[1] },
-        heading + 90,
-        7,
-      );
-      L.polyline([latLng, base], {
-        color: "#101914",
-        weight: 7,
-        opacity: 1,
-        lineCap: "round",
-      }).addTo(positionLayer);
-      L.polygon([tip, left, right], {
-        color: "#101914",
-        weight: 2,
-        fillColor: "#ffcf70",
-        fillOpacity: 1,
-        lineJoin: "round",
+      L.marker(latLng, {
+        pane: "headingArrowPane",
+        interactive: false,
+        keyboard: false,
+        icon: L.divIcon({
+          className: "heading-arrow-icon",
+          iconSize: [64, 64],
+          iconAnchor: [32, 32],
+          html: `<svg viewBox="0 0 64 64" aria-hidden="true"><g transform="rotate(${heading} 32 32)"><path d="M32 34V5M32 5 20 19M32 5 44 19" fill="none" stroke="#101914" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><path d="M32 34V5M32 5 20 19M32 5 44 19" fill="none" stroke="#ffcf70" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></g></svg>`,
+        }),
       }).addTo(positionLayer);
     }
 
@@ -233,6 +204,7 @@ export default function CommuneMap({
       fillOpacity: 0.18,
     }).addTo(positionLayer);
     L.circleMarker(latLng, {
+      pane: "positionDotPane",
       radius: 6,
       color: "#101914",
       weight: 2,
