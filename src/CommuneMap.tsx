@@ -55,21 +55,47 @@ export default function CommuneMap({
   useEffect(() => {
     if (!compassEnabled) return;
 
-    function updateHeading(event: DeviceOrientationEvent) {
+    let headingReceived = false;
+    const timeoutId = window.setTimeout(() => {
+      if (headingReceived) return;
+      setCompassError(
+        "Aucun cap reçu. Vérifiez que la boussole et les capteurs sont disponibles.",
+      );
+      setCompassEnabled(false);
+    }, 10_000);
+
+    function updateHeading(event: DeviceOrientationEvent, isAbsolute = false) {
       const orientationEvent = event as CompassOrientationEvent;
       const compassHeading =
         typeof orientationEvent.webkitCompassHeading === "number"
           ? orientationEvent.webkitCompassHeading
-          : event.absolute && event.alpha !== null
+          : (event.absolute || isAbsolute) && event.alpha !== null
             ? 360 - event.alpha
             : null;
       if (compassHeading === null || !Number.isFinite(compassHeading)) return;
 
+      if (!headingReceived) {
+        headingReceived = true;
+        window.clearTimeout(timeoutId);
+        setCompassError("");
+      }
       setHeading(Math.round((compassHeading + 360) % 360));
     }
 
+    function updateAbsoluteHeading(event: Event) {
+      updateHeading(event as DeviceOrientationEvent, true);
+    }
+
     window.addEventListener("deviceorientation", updateHeading);
-    return () => window.removeEventListener("deviceorientation", updateHeading);
+    window.addEventListener("deviceorientationabsolute", updateAbsoluteHeading);
+    return () => {
+      window.clearTimeout(timeoutId);
+      window.removeEventListener("deviceorientation", updateHeading);
+      window.removeEventListener(
+        "deviceorientationabsolute",
+        updateAbsoluteHeading,
+      );
+    };
   }, [compassEnabled]);
 
   async function toggleCompass() {
